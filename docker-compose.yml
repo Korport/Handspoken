@@ -1,0 +1,52 @@
+version: '3.9'
+
+services:
+  server:
+    build: ./server
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+      - GIPHY_API_KEY=${GIPHY_API_KEY}
+      - CACHE_PATH=/data/cache.json
+      - CLIENT_ORIGIN=https://${DOMAIN}
+    volumes:
+      - cache_data:/data
+    networks:
+      - internal
+
+  client:
+    build:
+      context: ./client
+      args:
+        - VITE_API_URL=/api
+    restart: unless-stopped
+    networks:
+      - internal
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - server
+      - client
+    networks:
+      - internal
+    environment:
+      - DOMAIN=${DOMAIN}
+
+networks:
+  internal:
+
+volumes:
+  cache_data:
+  caddy_data:
+  caddy_config:

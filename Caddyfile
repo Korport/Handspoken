@@ -1,0 +1,24 @@
+{$DOMAIN} {
+    # Serve the built React app from the client container
+    reverse_proxy /api/* server:3001
+
+    # Proxy everything else to the static file server
+    reverse_proxy client:80
+
+    # Security headers
+    header {
+        X-Frame-Options DENY
+        X-Content-Type-Options nosniff
+        Referrer-Policy no-referrer-when-downgrade
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    }
+
+    encode gzip
+}
+
+# HTTP-only fallback for IP access (no domain / no HTTPS)
+:80 {
+    reverse_proxy /api/* server:3001
+    reverse_proxy client:80
+    encode gzip
+}

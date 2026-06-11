@@ -153,13 +153,11 @@
   border-radius: 4px;
   backdrop-filter: blur(4px);
 }
-.giphy-badge {
-  position: absolute;
-  bottom: 8px;
-  left: 8px;
+.fingerspell-source {
   font-size: 0.65rem;
   color: var(--text-muted);
-  opacity: 0.8;
+  opacity: 0.7;
+  margin-top: 4px;
 }
 
 /* Skeleton */

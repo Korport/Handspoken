@@ -23,18 +23,15 @@ function WordPips({ words, index }) {
 
 export default function App() {
   const { words, loading, error, translate } = useTranslate();
-  const { index, playing, play, pause, prev, next, replay, setIndex } = usePlayer(words);
+  const { index, playing, play, pause, prev, next, replay } = usePlayer(words);
   const { history, addPhrase } = useWordHistory();
   const [fingerSpeedMs, setFingerSpeedMs] = useState(600);
-  const [giphyDown, setGiphyDown] = useState(false);
 
   const currentWord = words[index];
   const hasFingerSpell = words.some((w) => w.mediaType === 'fingerspell');
-  // Preload next word's media
   const nextWord = words[index + 1];
 
   const handleSearch = async (phrase) => {
-    setGiphyDown(false);
     addPhrase(phrase);
     await translate(phrase);
   };
@@ -55,14 +52,8 @@ export default function App() {
       {error && (
         <div className="notice error" role="alert">
           {error.includes('fetch') || error.includes('Network')
-            ? 'GIPHY is unreachable — showing fingerspelling for all words.'
+            ? 'Server unreachable — check your connection.'
             : `Error: ${error}`}
-        </div>
-      )}
-
-      {giphyDown && (
-        <div className="notice" role="status">
-          GIPHY unreachable — falling back to fingerspelling.
         </div>
       )}
 
@@ -81,11 +72,7 @@ export default function App() {
               fingerSpeedMs={fingerSpeedMs}
             />
 
-            {/* Preload next word */}
-            {nextWord?.mediaType === 'mp4' && nextWord.mediaUrl && (
-              <link rel="preload" as="video" href={nextWord.mediaUrl} />
-            )}
-            {nextWord?.mediaType === 'gif' && nextWord.mediaUrl && (
+            {nextWord?.mediaUrl && (
               <link rel="preload" as="image" href={nextWord.mediaUrl} />
             )}
 
@@ -129,14 +116,15 @@ export default function App() {
 
       <footer className="app-footer">
         <p>
-          <strong>Note:</strong> This app shows word-by-word signs (Signed English style), not true ASL grammar.
-          It is a learning aid, not a certified interpreter.
+          <strong>Note:</strong> This app shows word-by-word signs (Signed English style),
+          not true ASL grammar. It is a learning aid, not a certified interpreter.
         </p>
         <p style={{ marginTop: 6 }}>
-          Signs sourced via{' '}
-          <a href="https://giphy.com" target="_blank" rel="noopener noreferrer">GIPHY</a>{' '}
-          &amp;{' '}
-          <a href="https://www.youtube.com/@signwithrobert" target="_blank" rel="noopener noreferrer">Sign With Robert</a>.
+          Signs sourced from{' '}
+          <a href="https://www.lifeprint.com" target="_blank" rel="noopener noreferrer">
+            Lifeprint – ASL University
+          </a>{' '}
+          by Dr. Bill Vicars.
         </p>
       </footer>
     </div>

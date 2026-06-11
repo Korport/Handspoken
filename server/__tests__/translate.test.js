@@ -1,7 +1,7 @@
-jest.mock('../src/giphy');
+jest.mock('../src/lifeprint');
 jest.mock('../src/cache');
 
-const { lookupSignWithRobert, lookupGeneralASL } = require('../src/giphy');
+const { lookupLifeprint } = require('../src/lifeprint');
 const cache = require('../src/cache');
 const { translatePhrase, splitAndClean } = require('../src/translate');
 
@@ -24,70 +24,60 @@ describe('splitAndClean', () => {
 });
 
 describe('translatePhrase fallback chain', () => {
-  it('returns Sign With Robert result when found', async () => {
-    lookupSignWithRobert.mockResolvedValue({
-      url: 'https://giphy.com/foo.mp4',
-      type: 'mp4',
-      source: 'Sign With Robert via GIPHY',
+  it('returns Lifeprint result when found', async () => {
+    lookupLifeprint.mockReturnValue({
+      url: 'https://www.lifeprint.com/asl101/gifs-animated/hello.gif',
+      source: 'Lifeprint – ASL University',
     });
     const results = await translatePhrase('hello');
-    expect(results[0].mediaType).toBe('mp4');
-    expect(results[0].source).toBe('Sign With Robert via GIPHY');
-    expect(cache.set).toHaveBeenCalledWith('hello', expect.objectContaining({ mediaType: 'mp4' }));
+    expect(results[0].mediaType).toBe('gif');
+    expect(results[0].source).toBe('Lifeprint – ASL University');
+    expect(cache.set).toHaveBeenCalledWith('hello', expect.objectContaining({ mediaType: 'gif' }));
   });
 
-  it('falls back to general ASL when SignWithRobert misses', async () => {
-    lookupSignWithRobert.mockResolvedValue(null);
-    lookupGeneralASL.mockResolvedValue({
-      url: 'https://giphy.com/bar.gif',
-      type: 'gif',
-      source: 'GIPHY',
-    });
-    const results = await translatePhrase('water');
-    expect(results[0].source).toBe('GIPHY');
-  });
-
-  it('fingerspells when both GIPHY tiers miss', async () => {
-    lookupSignWithRobert.mockResolvedValue(null);
-    lookupGeneralASL.mockResolvedValue(null);
+  it('fingerspells when Lifeprint has no result', async () => {
+    lookupLifeprint.mockReturnValue(null);
     const results = await translatePhrase('xyz');
     expect(results[0].mediaType).toBe('fingerspell');
     expect(results[0].letters).toEqual(['x', 'y', 'z']);
     expect(results[0].source).toBe('Fingerspelled');
   });
 
-  it('fingerspells when GIPHY throws (unreachable)', async () => {
-    lookupSignWithRobert.mockRejectedValue(new Error('Network error'));
-    lookupGeneralASL.mockRejectedValue(new Error('Network error'));
-    const results = await translatePhrase('hello');
-    expect(results[0].mediaType).toBe('fingerspell');
-  });
-
   it('uses cache on second lookup', async () => {
-    const cached = { word: 'hello', mediaUrl: 'https://x.com/a.mp4', mediaType: 'mp4', source: 'Sign With Robert via GIPHY' };
+    const cached = {
+      word: 'hello',
+      mediaUrl: 'https://www.lifeprint.com/asl101/gifs-animated/hello.gif',
+      mediaType: 'gif',
+      source: 'Lifeprint – ASL University',
+    };
     cache.get.mockReturnValue(cached);
     const results = await translatePhrase('hello');
     expect(results[0]).toEqual(cached);
-    expect(lookupSignWithRobert).not.toHaveBeenCalled();
+    expect(lookupLifeprint).not.toHaveBeenCalled();
   });
 
-  it('handles multi-word common phrases', async () => {
-    lookupSignWithRobert.mockResolvedValue({
-      url: 'https://giphy.com/ty.mp4',
-      type: 'mp4',
-      source: 'Sign With Robert via GIPHY',
+  it('handles multi-word common phrases as a unit', async () => {
+    lookupLifeprint.mockReturnValue({
+      url: 'https://www.lifeprint.com/asl101/gifs-animated/thank-you.gif',
+      source: 'Lifeprint – ASL University',
     });
     const results = await translatePhrase('thank you');
     expect(results).toHaveLength(1);
     expect(results[0].word).toBe('thank you');
   });
 
-  it('translates multiple words', async () => {
-    lookupSignWithRobert.mockResolvedValue(null);
-    lookupGeneralASL.mockResolvedValue(null);
+  it('translates multiple words independently', async () => {
+    lookupLifeprint.mockReturnValue(null);
     const results = await translatePhrase('cat dog');
     expect(results).toHaveLength(2);
     expect(results[0].word).toBe('cat');
     expect(results[1].word).toBe('dog');
+  });
+
+  it('splits phrase into individual words when phrase lookup misses', async () => {
+    lookupLifeprint.mockReturnValue(null);
+    const results = await translatePhrase('purple elephant');
+    expect(results).toHaveLength(2);
+    expect(results.every(r => r.mediaType === 'fingerspell')).toBe(true);
   });
 });
